@@ -12,18 +12,15 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        Status::create(['title'=>'новая']);
-        Status::create(['title'=>'в процессе']);
-        Status::create(['title'=>'завершена']);
-        Status::create(['title'=>'отменена']);
+        
 
         User::create([
-            'firstname'=>'Admin',
-            'lastname'=>'Admin',
-            'middlename'=>'Admin',
+            'firstname'=>'admin',
+            'lastname'=>'admin',
+            'middlename'=>'admin',
             'email'=>'admin@example.com',
-            'login'=>'administrator',
-            'password'=>Hash::make('administrator'),
+            'login'=>'admin',
+            'password'=>Hash::make('admin2025'),
             'tel'=>'+79999999999',
             'role'=>'admin',
         ]);

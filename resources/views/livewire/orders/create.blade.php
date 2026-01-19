@@ -4,34 +4,58 @@ use App\Models\Order;
 use Livewire\Volt\Component;
 
 new class extends Component {
-    public $address = '';
-    public $type = '';
+    public $furniture_type = '';
+    public $quantity = 1;
     public $date = '';
     public $time = '';
     public $payment = '';
 
+    // Цены за единицу
+    private $prices = [
+        'табурет' => 500,
+        'стул' => 1500,
+        'кресло' => 3000,
+        'диван' => 10000,
+    ];
+
+    public function mount()
+    {
+        $this->date = date('Y-m-d');
+    }
+
     public function save()
     {
         $validated = $this->validate([
-            'address' => 'required|string|max:255',
-            'type' => 'required|in:косметический ремонт,капитальный ремонт,электромонтаж',
+            'furniture_type' => 'required|in:табурет,стул,кресло,диван',
+            'quantity' => 'required|integer|min:1|max:10',
             'date' => 'required|date|after_or_equal:today',
             'time' => 'required',
-            'payment' => 'required|in:наличными,банковская карта,безналичный расчет',
+            'payment' => 'required|in:наличными,безналичный расчет',
         ]);
 
+        // Расчет суммы
+        $unitPrice = $this->prices[$validated['furniture_type']];
+        $totalPrice = $unitPrice * $validated['quantity'];
+
         Order::create([
-            'address' => $validated['address'],
-            'type' => $validated['type'],
+            'furniture_type' => $validated['furniture_type'],
+            'quantity' => $validated['quantity'],
             'date' => $validated['date'],
             'time' => $validated['time'],
             'payment' => $validated['payment'],
+            'total_price' => $totalPrice,
             'user_id' => auth()->id(),
-            'status_id' => 1, // новая
         ]);
 
         $this->reset();
-        session()->flash('success', 'Заявка успешно создана!');
+        
+        // Сообщение с суммой
+        session()->flash('success', 
+            "Ваша заявка принята! Вы выбрали ремонт {$validated['furniture_type']} " .
+            "в количестве {$validated['quantity']} на общую сумму " . 
+            number_format($totalPrice, 0, '', ' ') . " рублей."
+        );
+        
         $this->redirect(route('orders.index'));
     }
 }; ?>
@@ -39,7 +63,7 @@ new class extends Component {
 <div>
     <x-slot name="header">
         <h2 class="text-xl font-semibold leading-tight text-gray-800 dark:text-gray-200">
-            Создать заявку
+            Создать заявку на реставрацию мебели
         </h2>
     </x-slot>
 
@@ -48,51 +72,80 @@ new class extends Component {
             <div class="overflow-hidden bg-white shadow-sm sm:rounded-lg dark:bg-gray-800">
                 <div class="p-6 text-gray-900 dark:text-gray-100">
                     <form wire:submit="save" class="space-y-6">
+                        <!-- Тип мебели -->
                         <div>
-                            <label for="address" class="block text-sm font-medium">Адрес объекта ремонта</label>
-                            <input type="text" id="address" wire:model="address" 
+                            <label for="furniture_type" class="block text-sm font-medium">Тип мебели</label>
+                            <select id="furniture_type" wire:model="furniture_type" 
                                 class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
-                            @error('address') <span class="text-sm text-red-600">{{ $message }}</span> @enderror
-                        </div>
-
-                        <div>
-                            <label for="type" class="block text-sm font-medium">Тип ремонта</label>
-                            <select id="type" wire:model="type" 
-                                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
-                                <option value="">Выберите тип</option>
-                                <option value="косметический ремонт">Косметический ремонт</option>
-                                <option value="капитальный ремонт">Капитальный ремонт</option>
-                                <option value="электромонтаж">Электромонтаж</option>
+                                <option value="">Выберите тип мебели</option>
+                                <option value="табурет">Табурет - 500 ₽</option>
+                                <option value="стул">Стул - 1 500 ₽</option>
+                                <option value="кресло">Кресло - 3 000 ₽</option>
+                                <option value="диван">Диван - 10 000 ₽</option>
                             </select>
-                            @error('type') <span class="text-sm text-red-600">{{ $message }}</span> @enderror
+                            @error('furniture_type') <span class="text-sm text-red-600">{{ $message }}</span> @enderror
                         </div>
 
+                        <!-- Количество -->
                         <div>
-                            <label for="date" class="block text-sm font-medium">Дата начала работ</label>
-                            <input type="date" id="date" wire:model="date" 
+                            <label for="quantity" class="block text-sm font-medium">Количество единиц (от 1 до 10)</label>
+                            <input type="number" id="quantity" wire:model="quantity" min="1" max="10" 
                                 class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
-                            @error('date') <span class="text-sm text-red-600">{{ $message }}</span> @enderror
+                            @error('quantity') <span class="text-sm text-red-600">{{ $message }}</span> @enderror
                         </div>
 
-                        <div>
-                            <label for="time" class="block text-sm font-medium">Время начала работ</label>
-                            <input type="time" id="time" wire:model="time" 
-                                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
-                            @error('time') <span class="text-sm text-red-600">{{ $message }}</span> @enderror
+                        <!-- Дата и время -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label for="date" class="block text-sm font-medium">Желаемая дата начала работ</label>
+                                <input type="date" id="date" wire:model="date" min="{{ date('Y-m-d') }}"
+                                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                                @error('date') <span class="text-sm text-red-600">{{ $message }}</span> @enderror
+                            </div>
+
+                            <div>
+                                <label for="time" class="block text-sm font-medium">Желаемое время начала работ</label>
+                                <input type="time" id="time" wire:model="time" 
+                                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                                @error('time') <span class="text-sm text-red-600">{{ $message }}</span> @enderror
+                            </div>
                         </div>
 
+                        <!-- Способ оплаты -->
                         <div>
                             <label for="payment" class="block text-sm font-medium">Способ оплаты</label>
                             <select id="payment" wire:model="payment" 
                                 class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
-                                <option value="">Выберите способ</option>
+                                <option value="">Выберите способ оплаты</option>
                                 <option value="наличными">Наличными</option>
-                                <option value="банковская карта">Банковская карта</option>
                                 <option value="безналичный расчет">Безналичный расчет</option>
                             </select>
                             @error('payment') <span class="text-sm text-red-600">{{ $message }}</span> @enderror
                         </div>
 
+                        <!-- Расчет суммы (live update) -->
+                        <div class="p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                            <div class="text-sm font-medium">Расчет стоимости:</div>
+                            @if($furniture_type && $quantity)
+                                @php
+                                    $unitPrice = [
+                                        'табурет' => 500,
+                                        'стул' => 1500,
+                                        'кресло' => 3000,
+                                        'диван' => 10000,
+                                    ][$furniture_type] ?? 0;
+                                    $total = $unitPrice * $quantity;
+                                @endphp
+                                <div class="mt-2">
+                                    <div>{{ ucfirst($furniture_type) }} x {{ $quantity }} шт. = {{ number_format($total, 0, '', ' ') }} ₽</div>
+                                    <div class="text-xs text-gray-500">({{ number_format($unitPrice, 0, '', ' ') }} ₽ за единицу)</div>
+                                </div>
+                            @else
+                                <div class="mt-2 text-gray-500">Выберите тип мебели и количество для расчета</div>
+                            @endif
+                        </div>
+
+                        <!-- Кнопки -->
                         <div class="flex gap-4">
                             <button type="submit" 
                                 class="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700">

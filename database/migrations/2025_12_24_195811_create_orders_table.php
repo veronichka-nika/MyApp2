@@ -13,12 +13,12 @@ return new class extends Migration
     {
         Schema::create('orders', function (Blueprint $table) {
             $table->id();
-            $table->date('date');
-            $table->time('time');
-            $table->string('type');
-            $table->string('payment');
-            $table->string('address');
-            $table->foreignId('status_id')->constrained()->onDelete('cascade');
+            $table->string('furniture_type');
+            $table->integer('quantity'); 
+            $table->date('date'); 
+            $table->time('time'); 
+            $table->string('payment'); 
+            $table->decimal('total_price', 10, 2); 
             $table->foreignId('user_id')->constrained()->onDelete('cascade');
             $table->timestamps();
         });
